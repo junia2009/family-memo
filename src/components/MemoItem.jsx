@@ -1,5 +1,5 @@
 import { getMemoImages } from '../imageUtils'
-import { getItems } from '../checklist'
+import { getRows } from '../checklist'
 import { isUnreadFor } from '../memoUtils'
 import './MemoItem.css'
 
@@ -20,7 +20,7 @@ export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onT
   const isUnread = isUnreadFor(memo, userName)
   const isAya = memo.author === 'あや'
   const images = getMemoImages(memo)
-  const items = getItems(memo)
+  const items = getRows(memo)
 
   return (
     <div
@@ -48,7 +48,7 @@ export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onT
             </span>
             <ul>
               {items.slice(0, PREVIEW_ITEMS).map((item) => (
-                <li key={item.id} className={item.done ? 'done' : ''}>
+                <li key={item.key} className={item.done ? 'done' : ''}>
                   {item.text}
                 </li>
               ))}

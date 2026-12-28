@@ -1,6 +1,5 @@
-import { Fragment } from 'react'
 import { getMemoImages } from '../imageUtils'
-import { getItems } from '../checklist'
+import { getRows } from '../checklist'
 import './MemoForm.css'
 import './MemoDetail.css'
 
@@ -19,7 +18,7 @@ function formatDate(timestamp) {
 export default function MemoDetail({ memo, onClose, onEdit, onToggleItem }) {
   const isAya = memo.author === 'あや'
   const images = getMemoImages(memo)
-  const items = getItems(memo)
+  const rows = getRows(memo)
 
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget) onClose()
@@ -60,25 +59,19 @@ export default function MemoDetail({ memo, onClose, onEdit, onToggleItem }) {
           {memo.content && <p className="detail-body">{memo.content}</p>}
 
           {/* チェックリスト */}
-          {items.length > 0 && (
+          {rows.length > 0 && (
             <div className="detail-checklist">
               <p className="detail-checklist-count">
-                ☑️ {items.filter((item) => item.done).length} / {items.length}
+                ☑️ {rows.filter((row) => row.done).length} / {rows.length}
               </p>
-              {items.map((item, i) => (
-                <Fragment key={item.id}>
-                  {item.from && item.from !== items[i - 1]?.from && (
-                    <h4 className="checklist-from">{item.from}</h4>
-                  )}
-                  <label className={`checklist-row${item.done ? ' done' : ''}`}>
-                    <input
-                      type="checkbox"
-                      checked={item.done}
-                      onChange={() => onToggleItem(item)}
-                    />
-                    <span>{item.text}</span>
-                  </label>
-                </Fragment>
+              {rows.map((row) => (
+                <label key={row.key} className={`checklist-row${row.done ? ' done' : ''}`}>
+                  <input type="checkbox" checked={row.done} onChange={() => onToggleItem(row)} />
+                  <span>
+                    {row.text}
+                    {row.from && <small>{row.from}</small>}
+                  </span>
+                </label>
               ))}
             </div>
           )}

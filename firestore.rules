@@ -17,6 +17,10 @@ service cloud.firestore {
     match /memos/{memoId} {
       allow read, write: if isAllowed();
     }
+    match /pushSubscriptions/{deviceId} {
+      // 通知の送信先。相手に届けるため、許可された人どうしで読める
+      allow read, write: if isAllowed();
+    }
     match /userProfiles/{userId} {
       // 本人のプロフィールのみ読み書き可能
       allow read, write: if isAllowed() && request.auth.uid == userId;

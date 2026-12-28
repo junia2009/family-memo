@@ -2,6 +2,7 @@
 // from は買い物リストの項目がどのレシピの材料かを表す。
 // 配列にすると同時にチェックしたとき片方が消えるため、項目ごとに更新できるマップを使う。
 import { deleteField } from 'firebase/firestore'
+import { mergeItems } from './mergeItems'
 
 export const newItem = (text = '') => ({ id: crypto.randomUUID(), text, done: false })
 
@@ -17,6 +18,12 @@ export const getItems = (memo) =>
       from: item.from || '',
     }))
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+
+// 画面に出す行。買い物リストは同じ材料をまとめる
+export const getRows = (memo) =>
+  memo.shopping
+    ? mergeItems(getItems(memo))
+    : getItems(memo).map((item) => ({ ...item, key: item.id, items: [item], from: '' }))
 
 export const cleanItems = (items) =>
   items.map((item) => ({ ...item, text: item.text.trim() })).filter((item) => item.text)

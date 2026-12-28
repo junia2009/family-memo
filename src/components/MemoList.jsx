@@ -32,11 +32,14 @@ import { getMemoImages } from '../imageUtils'
 import { isUnreadFor } from '../memoUtils'
 import { findOpenShopping, getItems, itemUpdates, sharedItemsMap, toItemsMap } from '../checklist'
 import { captureSharedList, loadSharedList, clearSharedList } from '../sharedList'
+import { DEVICE_ID } from '../device'
 import { notify } from '../notify'
+import { isPushActive, notifyPartner } from '../push'
 import { APP_VERSION } from '../version'
 import MemoForm from './MemoForm'
 import MemoItem from './MemoItem'
 import MemoDetail from './MemoDetail'
+import PushBanner from './PushBanner'
 import SharedListDialog from './SharedListDialog'
 import './MemoList.css'
 
@@ -57,17 +60,6 @@ function SortableMemoItem({ memo, ...props }) {
     </div>
   )
 }
-
-const getDeviceId = () => {
-  let id = localStorage.getItem('memo_device_id')
-  if (!id) {
-    id = crypto.randomUUID()
-    localStorage.setItem('memo_device_id', id)
-  }
-  return id
-}
-
-const DEVICE_ID = getDeviceId()
 
 // カラーフィルターの選択肢（MemoForm の COLOR_OPTIONS と対応）
 const FILTER_COLORS = [
@@ -146,12 +138,6 @@ export default function MemoList({ userName, onLogout }) {
 
   const handleSortManual = () => setSortMode('manual')
 
-  useEffect(() => {
-    if ('Notification' in window && Notification.permission === 'default') {
-      Notification.requestPermission()
-    }
-  }, [])
-
   // 開いたままのタブにリンクが届いた場合
   useEffect(() => {
     const receive = () => {
@@ -179,8 +165,9 @@ export default function MemoList({ userName, onLogout }) {
         readBy: [userName], // 追加分に気づけるよう、相手には未読に戻す
         updatedAt: serverTimestamp(),
       })
+      notifyPartner(target.id, 'added', userName)
     } else {
-      await addDoc(collection(db, 'memos'), {
+      const docRef = await addDoc(collection(db, 'memos'), {
         title: '買い物リスト',
         content: '',
         shopping: true,
@@ -194,6 +181,7 @@ export default function MemoList({ userName, onLogout }) {
         createdAt: serverTimestamp(),
         updatedAt: serverTimestamp(),
       })
+      notifyPartner(docRef.id, 'created', userName)
     }
     closeSharedList()
   }
@@ -201,7 +189,7 @@ export default function MemoList({ userName, onLogout }) {
   const showNotification = useCallback((memo) => {
     notify(`💑 ${memo.author || '相手'}がメモを追加【家族めも】`, {
       body: memo.title || memo.content || getItems(memo)[0]?.text || '新しいメモ',
-      tag: 'new-memo',
+      tag: `memo-${memo.id}`,
       icon: '/icon-192.png',
     })
   }, [])
@@ -216,8 +204,10 @@ export default function MemoList({ userName, onLogout }) {
             const data = change.doc.data()
             // 自分が料理帖から保存した分は通知しない
             const ownFromCookbook = data.deviceId === 'cookbook' && data.author === userName
-            if (data.deviceId && data.deviceId !== DEVICE_ID && !ownFromCookbook) {
-              showNotification(data)
+            // プッシュ通知を登録済みの端末には、そちらで届く
+            const isOther = data.deviceId && data.deviceId !== DEVICE_ID && !ownFromCookbook
+            if (isOther && !isPushActive()) {
+              showNotification({ id: change.doc.id, ...data })
             }
           }
         })
@@ -265,6 +255,7 @@ export default function MemoList({ userName, onLogout }) {
       }
       await updateDoc(docRef, { imageUrls: urls })
     }
+    notifyPartner(docRef.id, 'created', userName)
     setShowForm(false)
   }
 
@@ -320,8 +311,10 @@ export default function MemoList({ userName, onLogout }) {
     setViewingId(memo.id)
   }
 
-  const handleToggleItem = (memo, item) => {
-    updateDoc(doc(db, 'memos', memo.id), { [`items.${item.id}.done`]: !item.done }).catch((err) =>
+  // まとめて表示している材料は、元の項目すべてにチェックを付ける
+  const handleToggleItem = (memo, row) => {
+    const updates = Object.fromEntries(row.items.map(({ id }) => [`items.${id}.done`, !row.done]))
+    updateDoc(doc(db, 'memos', memo.id), updates).catch((err) =>
       console.warn('チェックを保存できませんでした', err)
     )
   }
@@ -485,6 +478,8 @@ export default function MemoList({ userName, onLogout }) {
       </header>
 
       <main className={`memo-main${(showForm || !!sharedList || !!viewingMemo) ? ' scroll-locked' : ''}`}>
+        <PushBanner userName={userName} />
+
         <div className="search-bar-wrap">
           <span className="search-icon">🔍</span>
           <input

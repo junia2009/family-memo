@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { auth, db, googleProvider } from './firebase'
 import { signInWithPopup, onAuthStateChanged, signOut } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { disablePush } from './push'
 import Login from './components/Login'
 import UserSelect from './components/UserSelect'
 import MemoList from './components/MemoList'
@@ -80,7 +81,10 @@ function App() {
     setUserName(name)
   }
 
-  const handleLogout = () => signOut(auth)
+  const handleLogout = async () => {
+    await disablePush()
+    await signOut(auth)
+  }
 
   if (status === 'loading') {
     return <div className="global-loading"></div>

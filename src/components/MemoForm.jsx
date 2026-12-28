@@ -168,7 +168,8 @@ export default function MemoForm({ memo, onSave, onCancel }) {
                   type="text"
                   value={item.text}
                   placeholder="項目を入力"
-                  aria-label={`項目 ${i + 1}`}
+                  aria-label={item.from ? `項目 ${i + 1}（${item.from}）` : `項目 ${i + 1}`}
+                  title={item.from || undefined}
                   autoFocus={item.id === focusId}
                   onChange={(e) =>
                     setItems((prev) =>
