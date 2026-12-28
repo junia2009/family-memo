@@ -37,7 +37,7 @@
 
 ### その他
 
-- 🔑 **2通りのログイン** … 共有パスコード（匿名認証）または Google ログイン
+- 🔑 **Google ログイン** … 許可リストに登録したアカウントだけが利用可能
 - 📱 **PWA対応** … ホーム画面に追加してアプリのように起動。アプリ本体（画面）はキャッシュされますが、メモの閲覧・同期には通信が必要
 - 🎀 **演出** … 背景の浮遊アニメーション、空状態のアニメーションなど
 
@@ -66,7 +66,7 @@ family-memo/
 │   ├── index.css               … 全体共通のスタイル
 │   ├── sw.js                   … Service Worker（PWA / キャッシュ）
 │   └── components/             … 各画面（同名の .css を併置）
-│       ├── Login.jsx           … ログイン画面（パスコード / Google）
+│       ├── Login.jsx           … ログイン画面（Google）
 │       ├── UserSelect.jsx      … あや / りょう の選択
 │       ├── MemoList.jsx        … メモ一覧・リアルタイム購読・通知・既読・並び替え（中核）
 │       ├── MemoItem.jsx        … 一覧の各メモカード
@@ -85,7 +85,7 @@ family-memo/
 ### 画面フロー
 
 ```
-ログイン（パスコード or Google）
+Google ログイン（許可リストにないアカウントは拒否）
    ↓
 ユーザー選択（あや / りょう）   ※初回のみ。以降は記憶
    ↓
@@ -94,10 +94,7 @@ family-memo/
 メモ詳細 → 編集
 ```
 
-選んだ名前の保存先はログイン方法で異なります。
-
-- **パスコード** … 端末の localStorage に保存。ログアウトすると消え、次回は選び直し
-- **Google** … Firestore の `userProfiles` に保存。ログアウト後も、別の端末でも引き継がれる
+選んだ名前は Firestore の `userProfiles` に保存され、ログアウト後も、別の端末でも引き継がれます。
 
 ### データモデル（Firestore）
 
@@ -107,6 +104,7 @@ family-memo/
   - `author`（投稿者名）, `deviceId`（通知の自己判定用）
   - `readBy`（既読ユーザー名の配列）
   - `createdAt`, `updatedAt`
+- `allowedUsers/{メールアドレス}` … 利用を許可する Google アカウント（ドキュメントの有無だけで判定。アプリからは変更不可）
 - `userProfiles/{uid}` … Google ログインユーザーのプロフィール
   - `userName`（「あや」または「りょう」）
 
@@ -126,7 +124,7 @@ family-memo/
 
 1. [Firebase Console](https://console.firebase.google.com/) でプロジェクトを作成
 2. **Firestore Database** を有効化（本番モード / asia-northeast1 推奨）
-3. **Authentication** で「匿名」と「Google」を有効化
+3. **Authentication** で「Google」を有効化（「匿名」は不要なので無効のまま）
 4. **Storage** を有効化（画像添付に必要）
 5. 「プロジェクトの設定」→ Webアプリを追加し、`firebaseConfig` の値を控える
 
@@ -140,8 +138,6 @@ copy .env.example .env.local   # Windows
 ```
 
 ```
-VITE_APP_PASSCODE=家族で決めたパスコード
-
 VITE_FIREBASE_API_KEY=xxxxxxxxxxxxxxx
 VITE_FIREBASE_AUTH_DOMAIN=your-project.firebaseapp.com
 VITE_FIREBASE_PROJECT_ID=your-project-id
@@ -150,9 +146,19 @@ VITE_FIREBASE_MESSAGING_SENDER_ID=123456789
 VITE_FIREBASE_APP_ID=1:123456789:web:xxxxxxxxx
 ```
 
-> ⚠️ `.env.local` はパスコードを含むため `.gitignore` で除外されています。リポジトリにはコミットされません。
+> `.env.local` は `.gitignore` で除外されており、リポジトリにはコミットされません。
 
-### 3. 依存をインストールして起動
+### 3. 利用するアカウントを許可リストに登録
+
+Firebase Console の Firestore Database で、利用者ごとにドキュメントを作成します。
+
+- コレクションID: `allowedUsers`
+- ドキュメントID: Google アカウントのメールアドレス（**すべて小文字**）
+- フィールド: 不要（空のままでよい）
+
+登録したアカウントだけがログインできます。利用をやめる人は、ドキュメントを削除すればアクセスできなくなります。どちらも再デプロイは不要です。
+
+### 4. 依存をインストールして起動
 
 ```bash
 npm install
@@ -184,6 +190,8 @@ npm run build
 firebase deploy
 ```
 
+Storage のルールは Firestore の許可リストを参照します。初回デプロイ時に、Storage から Firestore へのアクセス権限の付与を求められたら許可してください。
+
 デプロイ後の URL（例: `https://your-project.web.app`）を開けば、どの端末からでも利用できます。
 
 ### 一部だけ反映したい場合
@@ -198,10 +206,10 @@ firebase deploy --only storage     # Storage ルールだけ
 
 ## 🔐 セキュリティについて
 
-- Firestore / Storage のルールは、**Firebase にログイン済みなら誰でも全メモと画像を読み書きできる**設定です。全ログインユーザーで1つのメモ空間を共有します。
-- **Google ログインにはアカウントの制限がありません**。公開URLを知っていれば、パスコードなしで任意の Google アカウントからログインできます。
-- **パスコードは画面上の簡易チェック**です。ビルド後の JavaScript に含まれ、サーバー側では検証されません。
-- 他人に見られて困る情報は保存しないでください。厳密に制限するには、許可したアカウントだけを通すようセキュリティルールを変更し、匿名認証を無効にする必要があります。
+- メモと画像を読み書きできるのは、**許可リスト（`allowedUsers`）に登録した Google アカウントだけ**です。Firestore / Storage のセキュリティルールがサーバー側で判定します。
+- 許可リストはアプリから変更できません。登録・削除は Firebase Console で行います。
+- 許可された全員で1つのメモ空間を共有します。メモごとの公開範囲は設定できません。
+- 画像のダウンロードURLには閲覧用トークンが含まれ、**URLを知っている人はログインなしで画像を開けます**。画像のURLは他人に共有しないでください。
 - ブラウザ通知はブラウザの通知許可が必要です（初回アクセス時に確認されます）。
 
 ---

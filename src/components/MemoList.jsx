@@ -416,7 +416,7 @@ export default function MemoList({ userName, onLogout }) {
           <button onClick={onLogout} className="logout-btn" title="ログアウト">
             ログアウト
           </button>
-          <span className="header-version">v1.11.0</span>
+          <span className="header-version">v1.12.0</span>
         </div>
       </header>
 

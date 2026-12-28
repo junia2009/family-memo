@@ -3,41 +3,9 @@ import './Login.css'
 
 const FLOATS = ['✨', '✦', '·', '✨', '✦', '·', '✨', '✦']
 
-export default function Login({ onLogin, onGoogleLogin }) {
-  const [passcode, setPasscode] = useState('')
+export default function Login({ onGoogleLogin, message }) {
   const [error, setError] = useState('')
-  const [loading, setLoading] = useState(false)
   const [googleLoading, setGoogleLoading] = useState(false)
-  const [shake, setShake] = useState(false)
-  const [success, setSuccess] = useState(false)
-
-  const handleSubmit = async (e) => {
-    e.preventDefault()
-    setError('')
-
-    const correct = import.meta.env.VITE_APP_PASSCODE
-    if (!correct) {
-      setError('.env.local にパスコードが設定されていません')
-      return
-    }
-
-    if (passcode === correct) {
-      setSuccess(true)
-      setLoading(true)
-      try {
-        await onLogin()
-      } catch {
-        setError('接続に失敗しました。もう一度試してください。')
-        setLoading(false)
-        setSuccess(false)
-      }
-    } else {
-      setShake(true)
-      setError('パスコードが違います')
-      setPasscode('')
-      setTimeout(() => setShake(false), 600)
-    }
-  }
 
   const handleGoogle = async () => {
     setError('')
@@ -53,7 +21,7 @@ export default function Login({ onLogin, onGoogleLogin }) {
   }
 
   return (
-    <div className={`login-wrapper${success ? ' login-success' : ''}`}>
+    <div className="login-wrapper">
       {/* 浮遊するアニメーション要素 */}
       {FLOATS.map((emoji, i) => (
         <span
@@ -70,7 +38,7 @@ export default function Login({ onLogin, onGoogleLogin }) {
         </span>
       ))}
 
-      <div className={`login-card${shake ? ' shake' : ''}`}>
+      <div className="login-card">
         <div className="login-hero">
           <div className="login-icon-wrap">
             <span className="login-icon">💑</span>
@@ -81,62 +49,20 @@ export default function Login({ onLogin, onGoogleLogin }) {
           <p className="login-subtitle">家族だけの共有メモ帳</p>
         </div>
 
-        <form onSubmit={handleSubmit} className="login-form">
-          <p className="login-label">パスコードを入力</p>
-
-          {/* ドット表示 */}
-          <div className="passcode-dots">
-            {Array.from({ length: Math.max(passcode.length, 4) }).map((_, i) => (
-              <span
-                key={i}
-                className={`dot${i < passcode.length ? ' filled' : ''}`}
-              />
-            ))}
-          </div>
-
-          <input
-            type="password"
-            value={passcode}
-            onChange={(e) => { setPasscode(e.target.value); setError('') }}
-            placeholder="パスコード"
-            className="login-input"
-            autoFocus
-            autoComplete="current-password"
-          />
-
-          {error && (
-            <p className="login-error">
-              <span>⚠️</span> {error}
-            </p>
-          )}
-
-          <button
-            type="submit"
-            className="login-btn"
-            disabled={loading || googleLoading || !passcode}
-          >
-            {loading ? (
-              <span className="btn-loading">
-                <span className="spinner" /> 接続中...
-              </span>
-            ) : (
-              <span>💕 ログイン</span>
-            )}
-          </button>
-        </form>
-
-        <div className="login-divider">
-          <span>または</span>
-        </div>
+        {(error || message) && (
+          <p className="login-error" role="alert">
+            <span>⚠️</span> {error || message}
+          </p>
+        )}
 
         <button
           type="button"
           className="google-btn"
           onClick={handleGoogle}
-          disabled={loading || googleLoading}
+          disabled={googleLoading}
         >
           {googleLoading ? (
-            <span className="btn-loading"><span className="spinner" /> 接続中...</span>
+            <span className="btn-loading"><span className="spinner-dark" /> 接続中...</span>
           ) : (
             <>
               <svg className="google-icon" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
@@ -150,7 +76,7 @@ export default function Login({ onLogin, onGoogleLogin }) {
           )}
         </button>
 
-        <p className="login-version">v1.9.0</p>
+        <p className="login-version">v1.12.0</p>
       </div>
     </div>
   )

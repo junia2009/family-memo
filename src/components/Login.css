@@ -14,10 +14,6 @@
   transition: background 0.6s ease;
 }
 
-.login-wrapper.login-success {
-  background: linear-gradient(160deg, #f3e9dc 0%, #ecd9c6 60%, #e2cdb6 100%);
-}
-
 /* 浮遊エフェクチE*/
 .login-float {
   position: absolute;
@@ -60,20 +56,6 @@
 @keyframes cardEnter {
   from { opacity: 0; transform: translateY(40px) scale(0.92); }
   to   { opacity: 1; transform: translateY(0)   scale(1); }
-}
-
-.login-card.shake {
-  animation: shake 0.5s cubic-bezier(0.36, 0.07, 0.19, 0.97) both;
-}
-
-@keyframes shake {
-  0%, 100% { transform: translateX(0); }
-  15%  { transform: translateX(-10px); }
-  30%  { transform: translateX(9px); }
-  45%  { transform: translateX(-7px); }
-  60%  { transform: translateX(6px); }
-  75%  { transform: translateX(-4px); }
-  90%  { transform: translateX(3px); }
 }
 
 /* ヒ�Eローエリア */
@@ -140,69 +122,6 @@
   font-weight: 500;
 }
 
-/* フォーム */
-.login-form {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.login-label {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #8a6f5f;
-  text-align: center;
-  margin-bottom: 12px;
-  letter-spacing: 0.5px;
-  text-transform: uppercase;
-}
-
-/* パスコードドチE�� */
-.passcode-dots {
-  display: flex;
-  justify-content: center;
-  gap: 10px;
-  margin-bottom: 16px;
-  min-height: 18px;
-}
-
-.dot {
-  width: 14px;
-  height: 14px;
-  border-radius: 50%;
-  border: 2px solid rgba(194, 96, 74, 0.45);
-  background: transparent;
-  transition: all 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-
-.dot.filled {
-  background: linear-gradient(135deg, #c2604a, #a8482f);
-  border-color: transparent;
-  transform: scale(1.15);
-  box-shadow: 0 2px 8px rgba(168, 72, 47, 0.45);
-}
-
-.login-input {
-  width: 100%;
-  padding: 14px 18px;
-  border: 2px solid rgba(194, 96, 74, 0.3);
-  border-radius: 16px;
-  font-size: 1.1rem;
-  outline: none;
-  text-align: center;
-  letter-spacing: 6px;
-  transition: border-color 0.25s, box-shadow 0.25s;
-  color: #4a3c33;
-  background: rgba(255, 253, 248, 0.95);
-  font-family: inherit;
-  margin-bottom: 6px;
-}
-
-.login-input:focus {
-  border-color: #c2604a;
-  box-shadow: 0 0 0 4px rgba(194, 96, 74, 0.15);
-}
-
 .login-error {
   display: flex;
   align-items: center;
@@ -214,46 +133,13 @@
   padding: 8px 12px;
   background: rgba(181, 84, 74, 0.09);
   border-radius: 10px;
-  margin-bottom: 4px;
+  margin-bottom: 16px;
   animation: errorSlide 0.3s ease;
 }
 
 @keyframes errorSlide {
   from { opacity: 0; transform: translateY(-6px); }
   to   { opacity: 1; transform: translateY(0); }
-}
-
-.login-btn {
-  width: 100%;
-  margin-top: 16px;
-  padding: 16px;
-  background: linear-gradient(135deg, #c2604a 0%, #a8482f 100%);
-  color: #fff8f3;
-  border: none;
-  border-radius: 16px;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: opacity 0.2s, transform 0.2s, box-shadow 0.2s;
-  box-shadow: 0 4px 18px rgba(168, 72, 47, 0.35);
-  font-family: inherit;
-  letter-spacing: 0.3px;
-}
-
-.login-btn:hover:not(:disabled) {
-  opacity: 0.93;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 26px rgba(168, 72, 47, 0.4);
-}
-
-.login-btn:active:not(:disabled) {
-  transform: translateY(0);
-  box-shadow: 0 2px 10px rgba(168, 72, 47, 0.3);
-}
-
-.login-btn:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
 }
 
 .btn-loading {
@@ -263,38 +149,8 @@
   gap: 8px;
 }
 
-.spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border: 2px solid rgba(255,255,255,0.4);
-  border-top-color: white;
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
-}
-
-/* ==============================
-   区刁E��緁E+ Googleボタン
-============================== */
-.login-divider {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 4px 0 16px;
-  color: #a98e7c;
-  font-size: 0.8rem;
-}
-
-.login-divider::before,
-.login-divider::after {
-  content: '';
-  flex: 1;
-  height: 1px;
-  background: rgba(168, 120, 80, 0.25);
 }
 
 .google-btn {

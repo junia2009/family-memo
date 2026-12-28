@@ -1,12 +1,25 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
+    // 許可リスト（allowedUsers/{メールアドレス}）に登録済みのアカウントか
+    function isAllowed() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && exists(/databases/$(database)/documents/allowedUsers/$(request.auth.token.email));
+    }
+
+    match /allowedUsers/{email} {
+      // 自分が許可されているかの確認のみ可能。登録・削除は Firebase Console から行う
+      allow get: if request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == email;
+    }
     match /memos/{memoId} {
-      allow read, write: if request.auth != null;
+      allow read, write: if isAllowed();
     }
     match /userProfiles/{userId} {
       // 本人のプロフィールのみ読み書き可能
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+      allow read, write: if isAllowed() && request.auth.uid == userId;
     }
   }
 }

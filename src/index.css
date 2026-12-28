@@ -41,6 +41,29 @@ html {
   font-weight: 500;
 }
 
+.global-error {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  gap: 16px;
+  padding: 20px;
+  text-align: center;
+  color: #4a3c33;
+}
+
+.global-error button {
+  padding: 12px 24px;
+  border: none;
+  border-radius: 16px;
+  background: #a8482f;
+  color: #fff8f3;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
 @keyframes heartbeat {
   0%, 100% { transform: scale(1); }
   14% { transform: scale(1.15); }
