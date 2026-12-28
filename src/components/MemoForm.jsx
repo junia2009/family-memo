@@ -1,6 +1,8 @@
 import { useState, useRef } from 'react'
 import { getMemoImages } from '../imageUtils'
+import { cleanItems, getItems, newItem } from '../checklist'
 import './MemoForm.css'
+
 const COLOR_OPTIONS = [
   { value: null,      label: 'なし',     bg: '#e9ecef' },
   { value: '#ffb3c6', label: 'ピンク',   bg: '#ffb3c6' },
@@ -39,9 +41,13 @@ const compressImage = (file) =>
     img.src = url
   })
 
-export default function MemoForm({ memo, onSave, onCancel }) {
-  const [title, setTitle] = useState(memo?.title || '')
+export default function MemoForm({ memo, shared, onSave, onCancel }) {
+  const [title, setTitle] = useState(memo?.title || shared?.title || '')
   const [content, setContent] = useState(memo?.content || '')
+  const [items, setItems] = useState(() =>
+    shared ? shared.items.map((text) => newItem(text)) : getItems(memo)
+  )
+  const [focusId, setFocusId] = useState(null) // 追加した直後の項目にカーソルを移す
   const [pinned, setPinned] = useState(memo?.pinned || false)
   const [color, setColor] = useState(memo?.color || null)
   // 既存の（保存済み）画像URL一覧。ここから削除すると保存時にStorageからも消える
@@ -91,14 +97,30 @@ export default function MemoForm({ memo, onSave, onCancel }) {
     })
   }
 
+  // index の位置に空の項目を追加
+  const addItem = (index) => {
+    const item = newItem()
+    setItems((prev) => [...prev.slice(0, index), item, ...prev.slice(index)])
+    setFocusId(item.id)
+  }
+
+  const handleItemKeyDown = (e, index) => {
+    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
+    e.preventDefault() // フォームの送信を防ぎ、次の項目へ
+    if (items[index].text.trim()) addItem(index + 1)
+  }
+
+  const isEmpty = !title.trim() && !content.trim() && cleanItems(items).length === 0
+
   const handleSubmit = async (e) => {
     e.preventDefault()
-    if (!title.trim() && !content.trim()) return
+    if (isEmpty) return
     setSaving(true)
     try {
       await onSave({
         title: title.trim(),
         content: content.trim(),
+        items: cleanItems(items),
         pinned,
         color,
         existingUrls,
@@ -121,9 +143,10 @@ export default function MemoForm({ memo, onSave, onCancel }) {
         <div className="modal-handle" />
         <div className="modal-inner">
           <div className="modal-header">
-            <span className="modal-header-icon">{memo ? '✏️' : '📝'}</span>
-            <h2>{memo ? 'メモを編集' : '新しいメモ'}</h2>
+            <span className="modal-header-icon">{memo ? '✏️' : shared ? '🛒' : '📝'}</span>
+            <h2>{memo ? 'メモを編集' : shared ? '買い物リストを追加' : '新しいメモ'}</h2>
           </div>
+          {shared && <p className="shared-note">届いた内容を確認して、保存してください。</p>}
           <form onSubmit={handleSubmit}>
           <input
             type="text"
@@ -138,8 +161,38 @@ export default function MemoForm({ memo, onSave, onCancel }) {
             onChange={(e) => setContent(e.target.value)}
             className="form-textarea"
             rows={6}
-            autoFocus={!memo}
+            autoFocus={!memo && !shared}
           />
+
+          <div className="checklist-editor">
+            {items.map((item, i) => (
+              <div className="checklist-edit-row" key={item.id}>
+                <input
+                  type="text"
+                  value={item.text}
+                  placeholder="項目を入力"
+                  aria-label={`項目 ${i + 1}`}
+                  autoFocus={item.id === focusId}
+                  onChange={(e) =>
+                    setItems((prev) =>
+                      prev.map((p) => (p.id === item.id ? { ...p, text: e.target.value } : p))
+                    )
+                  }
+                  onKeyDown={(e) => handleItemKeyDown(e, i)}
+                />
+                <button
+                  type="button"
+                  aria-label={`${item.text || '空の項目'}を削除`}
+                  onClick={() => setItems((prev) => prev.filter((p) => p.id !== item.id))}
+                >
+                  ✕
+                </button>
+              </div>
+            ))}
+            <button type="button" className="checklist-add" onClick={() => addItem(items.length)}>
+              ☑️ チェック項目を追加
+            </button>
+          </div>
           <label className="pin-label">
             <input
               type="checkbox"
@@ -211,7 +264,7 @@ export default function MemoForm({ memo, onSave, onCancel }) {
             <button
               type="submit"
               className="btn-save"
-              disabled={saving || compressing || (!title.trim() && !content.trim())}
+              disabled={saving || compressing || isEmpty}
             >
               {saving ? '💾 保存中...' : compressing ? '🗜️ 圧縮中...' : '💕 保存'}
             </button>

@@ -1,6 +1,9 @@
 import { getMemoImages } from '../imageUtils'
+import { getItems } from '../checklist'
 import { isUnreadFor } from '../memoUtils'
 import './MemoItem.css'
+
+const PREVIEW_ITEMS = 5
 
 function formatDate(timestamp) {
   if (!timestamp) return ''
@@ -17,6 +20,7 @@ export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onT
   const isUnread = isUnreadFor(memo, userName)
   const isAya = memo.author === 'あや'
   const images = getMemoImages(memo)
+  const items = getItems(memo)
 
   return (
     <div
@@ -37,6 +41,21 @@ export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onT
         </div>
         {memo.title && <h3 className="memo-title">{memo.title}</h3>}
         {memo.content && <p className="memo-body">{memo.content}</p>}
+        {items.length > 0 && (
+          <div className="memo-checklist">
+            <span className="memo-checklist-count">
+              ☑️ {items.filter((item) => item.done).length} / {items.length}
+            </span>
+            <ul>
+              {items.slice(0, PREVIEW_ITEMS).map((item) => (
+                <li key={item.id} className={item.done ? 'done' : ''}>
+                  {item.text}
+                </li>
+              ))}
+            </ul>
+            {items.length > PREVIEW_ITEMS && <small>ほか {items.length - PREVIEW_ITEMS} 件</small>}
+          </div>
+        )}
         {images.length > 0 && (
           <div className={`memo-image-grid count-${Math.min(images.length, 3)}`}>
             {images.map((url, i) => (

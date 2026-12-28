@@ -267,3 +267,28 @@
 .memo-image:hover {
   opacity: 0.9;
 }
+
+/* チェックリストのプレビュー */
+.memo-checklist {
+  margin: 4px 0 8px;
+  color: #6b5548;
+  font-size: 0.88rem;
+}
+
+.memo-checklist-count {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.memo-checklist ul {
+  margin: 4px 0 0 1.2em;
+}
+
+.memo-checklist li {
+  overflow-wrap: anywhere;
+}
+
+.memo-checklist li.done {
+  color: #9a7d6e;
+  text-decoration: line-through;
+}

@@ -1,0 +1,40 @@
+// チェックリストは items: { [id]: { text, done, order } } の形で保存する。
+// 配列にすると同時にチェックしたとき片方が消えるため、項目ごとに更新できるマップを使う。
+import { deleteField } from 'firebase/firestore'
+
+export const newItem = (text = '') => ({ id: crypto.randomUUID(), text, done: false })
+
+// 表示用の配列にする（相手が削除した直後の、text のない断片は除く）
+export const getItems = (memo) =>
+  Object.entries(memo?.items || {})
+    .filter(([, item]) => item?.text)
+    .map(([id, item]) => ({ id, text: item.text, done: !!item.done, order: item.order ?? 0 }))
+    .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
+
+export const cleanItems = (items) =>
+  items.map((item) => ({ ...item, text: item.text.trim() })).filter((item) => item.text)
+
+// 新規作成用
+export const toItemsMap = (items) =>
+  Object.fromEntries(items.map(({ id, text, done }, order) => [id, { text, done, order }]))
+
+// 編集用: 変わった項目だけの更新内容を作る。
+// 既存項目の done は触らず、編集中に相手が付けたチェックを残す。
+export const itemUpdates = (memo, items) => {
+  const updates = {}
+  const before = new Map(getItems(memo).map((item) => [item.id, item]))
+  items.forEach(({ id, text }, order) => {
+    const old = before.get(id)
+    if (!old) {
+      updates[`items.${id}`] = { text, done: false, order }
+      return
+    }
+    before.delete(id)
+    if (old.text !== text) updates[`items.${id}.text`] = text
+    if (old.order !== order) updates[`items.${id}.order`] = order
+  })
+  before.forEach((_, id) => {
+    updates[`items.${id}`] = deleteField()
+  })
+  return updates
+}

@@ -330,3 +330,59 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+/* チェックリストの編集 */
+.shared-note {
+  margin-bottom: 12px;
+  color: #8a6f5f;
+  font-size: 0.88rem;
+}
+
+.checklist-editor {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.checklist-edit-row {
+  display: flex;
+  gap: 6px;
+}
+
+.checklist-edit-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(194, 96, 74, 0.25);
+  border-radius: 12px;
+  background: #fffdf8;
+  color: #4a3c33;
+  font: inherit;
+  font-size: 16px; /* iOS の自動ズームを防ぐ */
+}
+
+.checklist-edit-row input:focus {
+  outline: none;
+  border-color: #c2604a;
+}
+
+.checklist-edit-row button {
+  width: 40px;
+  border: none;
+  background: transparent;
+  color: #9a7d6e;
+  cursor: pointer;
+}
+
+.checklist-add {
+  padding: 10px;
+  border: 1.5px dashed rgba(194, 96, 74, 0.4);
+  border-radius: 12px;
+  background: transparent;
+  color: #a8482f;
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+}

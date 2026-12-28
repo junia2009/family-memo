@@ -30,6 +30,8 @@ import { CSS } from '@dnd-kit/utilities'
 import { db, storage } from '../firebase'
 import { getMemoImages } from '../imageUtils'
 import { isUnreadFor } from '../memoUtils'
+import { getItems, itemUpdates, toItemsMap } from '../checklist'
+import { captureSharedList, loadSharedList, clearSharedList } from '../sharedList'
 import { notify } from '../notify'
 import { APP_VERSION } from '../version'
 import MemoForm from './MemoForm'
@@ -97,7 +99,11 @@ export default function MemoList({ userName, onLogout }) {
   const [memos, setMemos] = useState([])
   const [showForm, setShowForm] = useState(false)
   const [editingMemo, setEditingMemo] = useState(null)
-  const [viewingMemo, setViewingMemo] = useState(null)
+  const [viewingId, setViewingId] = useState(null)
+  const [sharedList, setSharedList] = useState(() => {
+    captureSharedList() // ログイン画面を開いている間に届いた分も受け取る
+    return loadSharedList()
+  }) // 他のアプリから届いた買い物リスト
   const [loading, setLoading] = useState(true)
   const [searchQuery, setSearchQuery] = useState('')
   const [hiddenColors, setHiddenColors] = useState(() => new Set())
@@ -145,9 +151,24 @@ export default function MemoList({ userName, onLogout }) {
     }
   }, [])
 
+  // 開いたままのタブにリンクが届いた場合
+  useEffect(() => {
+    const receive = () => {
+      captureSharedList()
+      setSharedList(loadSharedList())
+    }
+    window.addEventListener('hashchange', receive)
+    return () => window.removeEventListener('hashchange', receive)
+  }, [])
+
+  const closeSharedList = () => {
+    clearSharedList()
+    setSharedList(null)
+  }
+
   const showNotification = useCallback((memo) => {
     notify(`💑 ${memo.author || '相手'}がメモを追加【家族めも】`, {
-      body: memo.title || memo.content || '新しいメモ',
+      body: memo.title || memo.content || getItems(memo)[0]?.text || '新しいメモ',
       tag: 'new-memo',
       icon: '/icon-192.png',
     })
@@ -189,10 +210,11 @@ export default function MemoList({ userName, onLogout }) {
     try { await deleteObject(ref(storage, url)) } catch {}
   }
 
-  const handleAddMemo = async ({ title, content, pinned, color, newFiles = [] }) => {
+  const handleAddMemo = async ({ title, content, items, pinned, color, newFiles = [] }) => {
     const docRef = await addDoc(collection(db, 'memos'), {
       title,
       content,
+      items: toItemsMap(items),
       pinned: pinned || false,
       color: color || null,
       imageUrls: [],
@@ -212,7 +234,7 @@ export default function MemoList({ userName, onLogout }) {
     setShowForm(false)
   }
 
-  const handleUpdateMemo = async ({ title, content, pinned, color, existingUrls = [], newFiles = [] }) => {
+  const handleUpdateMemo = async ({ title, content, items, pinned, color, existingUrls = [], newFiles = [] }) => {
     const memoRef = doc(db, 'memos', editingMemo.id)
     // フォームで削除された既存画像をStorageから消す
     const removedUrls = getMemoImages(editingMemo).filter((u) => !existingUrls.includes(u))
@@ -225,6 +247,7 @@ export default function MemoList({ userName, onLogout }) {
     await updateDoc(memoRef, {
       title,
       content,
+      ...itemUpdates(editingMemo, items),
       pinned,
       color: color || null,
       imageUrls: [...existingUrls, ...newUrls],
@@ -260,7 +283,13 @@ export default function MemoList({ userName, onLogout }) {
 
   const handleViewMemo = (memo) => {
     markAsRead(memo)
-    setViewingMemo(memo)
+    setViewingId(memo.id)
+  }
+
+  const handleToggleItem = (memo, item) => {
+    updateDoc(doc(db, 'memos', memo.id), { [`items.${item.id}.done`]: !item.done }).catch((err) =>
+      console.warn('チェックを保存できませんでした', err)
+    )
   }
 
   const handleTogglePin = async (memo) => {
@@ -274,7 +303,8 @@ export default function MemoList({ userName, onLogout }) {
     ? memos.filter(
         (m) =>
           (m.title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-          (m.content || '').toLowerCase().includes(searchQuery.toLowerCase())
+          (m.content || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
+          getItems(m).some((item) => item.text.toLowerCase().includes(searchQuery.toLowerCase()))
       )
     : memos
 
@@ -372,6 +402,9 @@ export default function MemoList({ userName, onLogout }) {
     )
   }
 
+  // 常に最新の内容を表示する（相手のチェックも反映。削除されたら閉じる）
+  const viewingMemo = memos.find((m) => m.id === viewingId)
+
   const partnerName = userName === 'あや' ? 'りょう' : 'あや'
 
   return (
@@ -417,7 +450,7 @@ export default function MemoList({ userName, onLogout }) {
         </div>
       </header>
 
-      <main className={`memo-main${(showForm || !!viewingMemo) ? ' scroll-locked' : ''}`}>
+      <main className={`memo-main${(showForm || !!sharedList || !!viewingMemo) ? ' scroll-locked' : ''}`}>
         <div className="search-bar-wrap">
           <span className="search-icon">🔍</span>
           <input
@@ -580,10 +613,11 @@ export default function MemoList({ userName, onLogout }) {
       {viewingMemo && (
         <MemoDetail
           memo={viewingMemo}
-          onClose={() => setViewingMemo(null)}
+          onClose={() => setViewingId(null)}
+          onToggleItem={(item) => handleToggleItem(viewingMemo, item)}
           onEdit={() => {
             const memo = viewingMemo
-            setViewingMemo(null)
+            setViewingId(null)
             setEditingMemo(memo)
             setShowForm(true)
           }}
@@ -598,6 +632,19 @@ export default function MemoList({ userName, onLogout }) {
             setShowForm(false)
             setEditingMemo(null)
           }}
+        />
+      )}
+
+      {/* 編集中・閲覧中なら、それを閉じたあとに表示する */}
+      {sharedList && !showForm && !viewingMemo && (
+        <MemoForm
+          key={JSON.stringify(sharedList)}
+          shared={sharedList}
+          onSave={async (values) => {
+            await handleAddMemo(values)
+            closeSharedList()
+          }}
+          onCancel={closeSharedList}
         />
       )}
     </div>

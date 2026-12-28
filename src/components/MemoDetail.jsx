@@ -1,4 +1,5 @@
 import { getMemoImages } from '../imageUtils'
+import { getItems } from '../checklist'
 import './MemoForm.css'
 import './MemoDetail.css'
 
@@ -14,9 +15,10 @@ function formatDate(timestamp) {
   })
 }
 
-export default function MemoDetail({ memo, onClose, onEdit }) {
+export default function MemoDetail({ memo, onClose, onEdit, onToggleItem }) {
   const isAya = memo.author === 'あや'
   const images = getMemoImages(memo)
+  const items = getItems(memo)
 
   const handleOverlayClick = (e) => {
     if (e.target === e.currentTarget) onClose()
@@ -55,6 +57,21 @@ export default function MemoDetail({ memo, onClose, onEdit }) {
 
           {/* 本文 */}
           {memo.content && <p className="detail-body">{memo.content}</p>}
+
+          {/* チェックリスト */}
+          {items.length > 0 && (
+            <div className="detail-checklist">
+              <p className="detail-checklist-count">
+                ☑️ {items.filter((item) => item.done).length} / {items.length}
+              </p>
+              {items.map((item) => (
+                <label key={item.id} className={`checklist-row${item.done ? ' done' : ''}`}>
+                  <input type="checkbox" checked={item.done} onChange={() => onToggleItem(item)} />
+                  <span>{item.text}</span>
+                </label>
+              ))}
+            </div>
+          )}
 
           {/* 画像（複数可） */}
           {images.length > 0 && (
