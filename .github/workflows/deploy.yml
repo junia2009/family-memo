@@ -1,0 +1,82 @@
+name: Deploy to Firebase
+
+on:
+  push:
+    branches: [master]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# デプロイは1つずつ順番に行い、途中で打ち切らない
+concurrency:
+  group: firebase-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install
+        run: |
+          npm ci
+          npm install --global firebase-tools@15.40.0
+
+      # 鍵は必要なステップだけに渡し、終わったら消す（ビルド中は置かない）
+      - name: Fetch Firebase web config
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+          # Firebase に Web アプリが複数ある場合だけ、リポジトリ変数で指定する
+          APP_ID: ${{ vars.FIREBASE_APP_ID }}
+        run: |
+          if [ -z "$SERVICE_ACCOUNT" ]; then
+            echo "::error::Secret FIREBASE_SERVICE_ACCOUNT が未登録です（README の「自動デプロイ」を参照）"
+            exit 1
+          fi
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+
+          config="$RUNNER_TEMP/web-config.json"
+          if ! firebase apps:sdkconfig WEB ${APP_ID:+"$APP_ID"} --json > "$config"; then
+            jq -r '.error // .' "$config" || cat "$config"
+            echo "::error::Firebase の設定値を取得できませんでした"
+            exit 1
+          fi
+          jq -er '
+            .result.sdkConfig as $c
+            | {
+                API_KEY: "apiKey",
+                AUTH_DOMAIN: "authDomain",
+                PROJECT_ID: "projectId",
+                STORAGE_BUCKET: "storageBucket",
+                MESSAGING_SENDER_ID: "messagingSenderId",
+                APP_ID: "appId"
+              }
+            | to_entries[]
+            | "VITE_FIREBASE_\(.key)=\($c[.value] // error("\(.value) がありません"))"
+          ' "$config" > .env.local
+
+      - name: Build
+        run: npm run build
+
+      - name: Deploy
+        env:
+          SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/service-account.json"
+          trap 'rm -f "$GOOGLE_APPLICATION_CREDENTIALS"' EXIT
+          printf '%s' "$SERVICE_ACCOUNT" > "$GOOGLE_APPLICATION_CREDENTIALS"
+          firebase deploy --non-interactive

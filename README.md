@@ -72,6 +72,7 @@ family-memo/
 │       ├── MemoItem.jsx        … 一覧の各メモカード
 │       ├── MemoForm.jsx        … メモ作成・編集フォーム（画像圧縮含む）
 │       └── MemoDetail.jsx      … メモ詳細表示
+├── .github/workflows/deploy.yml … 自動デプロイ
 ├── .env.example                … 環境変数のサンプル
 ├── .firebaserc                 … デプロイ先の Firebase プロジェクト
 ├── generate-icons.mjs          … アイコン生成（sharp 使用）
@@ -193,6 +194,21 @@ firebase deploy
 Storage のルールは Firestore の許可リストを参照します。初回デプロイ時に、Storage から Firestore へのアクセス権限の付与を求められたら許可してください。
 
 デプロイ後の URL（例: `https://your-project.web.app`）を開けば、どの端末からでも利用できます。
+
+### 自動デプロイ（GitHub Actions）
+
+`master` に push すると、`.github/workflows/deploy.yml` がビルドとデプロイ（Hosting + Firestore / Storage ルール）を行います。`.md` だけの変更では動きません。GitHub の Actions 画面から手動でも実行できます。
+
+最初に一度だけ、次の設定が必要です。
+
+1. `allowedUsers` に利用者を登録する（「セットアップ」の手順3）
+2. Firebase Console の Storage →「ルール」に `storage.rules` の内容を貼り付けて公開し、Firestore へのアクセス権限を求められたら許可する（自動デプロイではこの許可が付与されず、**ないと画像を読み書きできません**）
+3. Google Cloud Console で、デプロイ専用のサービスアカウントを作成し、「Firebase 管理者」（`roles/firebase.admin`）と「API キー閲覧者」（`roles/serviceusage.apiKeysViewer`）のロールを付ける
+4. そのサービスアカウントの JSON 鍵を作成し、中身全体を GitHub の Actions Secret `FIREBASE_SERVICE_ACCOUNT` に登録する
+
+> ⚠️ JSON 鍵はプロジェクトを操作できる秘密情報です。リポジトリにコミットせず、登録後は手元のファイルを削除してください。
+
+Firebase の設定値（`VITE_FIREBASE_*`）は自動取得するため、登録は不要です。Web アプリが複数ある場合だけ、使うアプリIDを Actions の変数 `FIREBASE_APP_ID` に設定します。
 
 ### 一部だけ反映したい場合
 
