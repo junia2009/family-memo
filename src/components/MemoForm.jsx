@@ -41,12 +41,10 @@ const compressImage = (file) =>
     img.src = url
   })
 
-export default function MemoForm({ memo, shared, onSave, onCancel }) {
-  const [title, setTitle] = useState(memo?.title || shared?.title || '')
+export default function MemoForm({ memo, onSave, onCancel }) {
+  const [title, setTitle] = useState(memo?.title || '')
   const [content, setContent] = useState(memo?.content || '')
-  const [items, setItems] = useState(() =>
-    shared ? shared.items.map((text) => newItem(text)) : getItems(memo)
-  )
+  const [items, setItems] = useState(() => getItems(memo))
   const [focusId, setFocusId] = useState(null) // 追加した直後の項目にカーソルを移す
   const [pinned, setPinned] = useState(memo?.pinned || false)
   const [color, setColor] = useState(memo?.color || null)
@@ -143,10 +141,9 @@ export default function MemoForm({ memo, shared, onSave, onCancel }) {
         <div className="modal-handle" />
         <div className="modal-inner">
           <div className="modal-header">
-            <span className="modal-header-icon">{memo ? '✏️' : shared ? '🛒' : '📝'}</span>
-            <h2>{memo ? 'メモを編集' : shared ? '買い物リストを追加' : '新しいメモ'}</h2>
+            <span className="modal-header-icon">{memo ? '✏️' : '📝'}</span>
+            <h2>{memo ? 'メモを編集' : '新しいメモ'}</h2>
           </div>
-          {shared && <p className="shared-note">届いた内容を確認して、保存してください。</p>}
           <form onSubmit={handleSubmit}>
           <input
             type="text"
@@ -161,7 +158,7 @@ export default function MemoForm({ memo, shared, onSave, onCancel }) {
             onChange={(e) => setContent(e.target.value)}
             className="form-textarea"
             rows={6}
-            autoFocus={!memo && !shared}
+            autoFocus={!memo}
           />
 
           <div className="checklist-editor">

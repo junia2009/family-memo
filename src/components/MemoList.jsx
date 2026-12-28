@@ -30,13 +30,14 @@ import { CSS } from '@dnd-kit/utilities'
 import { db, storage } from '../firebase'
 import { getMemoImages } from '../imageUtils'
 import { isUnreadFor } from '../memoUtils'
-import { getItems, itemUpdates, toItemsMap } from '../checklist'
+import { findOpenShopping, getItems, itemUpdates, sharedItemsMap, toItemsMap } from '../checklist'
 import { captureSharedList, loadSharedList, clearSharedList } from '../sharedList'
 import { notify } from '../notify'
 import { APP_VERSION } from '../version'
 import MemoForm from './MemoForm'
 import MemoItem from './MemoItem'
 import MemoDetail from './MemoDetail'
+import SharedListDialog from './SharedListDialog'
 import './MemoList.css'
 
 // 長押しドラッグで並べ替え可能なメモ項目のラッパー
@@ -166,6 +167,37 @@ export default function MemoList({ userName, onLogout }) {
     setSharedList(null)
   }
 
+  const openShopping = findOpenShopping(memos)
+
+  // 届いた買い物リストを保存する。target があればそのメモに追加し、なければ新しく作る
+  const handleSaveSharedList = async (target) => {
+    const items = sharedItemsMap(sharedList, target)
+    if (target) {
+      const updates = Object.entries(items).map(([id, item]) => [`items.${id}`, item])
+      await updateDoc(doc(db, 'memos', target.id), {
+        ...Object.fromEntries(updates),
+        readBy: [userName], // 追加分に気づけるよう、相手には未読に戻す
+        updatedAt: serverTimestamp(),
+      })
+    } else {
+      await addDoc(collection(db, 'memos'), {
+        title: '買い物リスト',
+        content: '',
+        shopping: true,
+        items,
+        pinned: false,
+        color: null,
+        imageUrls: [],
+        author: userName,
+        deviceId: DEVICE_ID,
+        readBy: [userName],
+        createdAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      })
+    }
+    closeSharedList()
+  }
+
   const showNotification = useCallback((memo) => {
     notify(`💑 ${memo.author || '相手'}がメモを追加【家族めも】`, {
       body: memo.title || memo.content || getItems(memo)[0]?.text || '新しいメモ',
@@ -182,7 +214,9 @@ export default function MemoList({ userName, onLogout }) {
         snapshot.docChanges().forEach((change) => {
           if (change.type === 'added') {
             const data = change.doc.data()
-            if (data.deviceId && data.deviceId !== DEVICE_ID) {
+            // 自分が料理帖から保存した分は通知しない
+            const ownFromCookbook = data.deviceId === 'cookbook' && data.author === userName
+            if (data.deviceId && data.deviceId !== DEVICE_ID && !ownFromCookbook) {
               showNotification(data)
             }
           }
@@ -196,7 +230,7 @@ export default function MemoList({ userName, onLogout }) {
       setLoading(false)
     })
     return () => unsubscribe()
-  }, [showNotification])
+  }, [userName, showNotification])
 
   // 1枚アップロードして公開URLを返す（一意パスに保存）
   const uploadImage = async (memoId, imageFile) => {
@@ -637,13 +671,12 @@ export default function MemoList({ userName, onLogout }) {
 
       {/* 編集中・閲覧中なら、それを閉じたあとに表示する */}
       {sharedList && !showForm && !viewingMemo && (
-        <MemoForm
+        <SharedListDialog
           key={JSON.stringify(sharedList)}
-          shared={sharedList}
-          onSave={async (values) => {
-            await handleAddMemo(values)
-            closeSharedList()
-          }}
+          list={sharedList}
+          target={openShopping}
+          loading={loading}
+          onSave={handleSaveSharedList}
           onCancel={closeSharedList}
         />
       )}

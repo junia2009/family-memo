@@ -128,3 +128,22 @@
   color: #9a7d6e;
   text-decoration: line-through;
 }
+
+.checklist-from {
+  margin-top: 16px;
+  color: #a8482f;
+  font-size: 0.88rem;
+}
+
+/* 届いた買い物リスト */
+.shared-items {
+  margin: 0 0 16px 1.4em;
+  color: #4a3c33;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+}
+
+.shared-new {
+  width: 100%;
+  margin-bottom: 12px;
+}

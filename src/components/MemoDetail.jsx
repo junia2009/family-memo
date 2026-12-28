@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import { getMemoImages } from '../imageUtils'
 import { getItems } from '../checklist'
 import './MemoForm.css'
@@ -64,11 +65,20 @@ export default function MemoDetail({ memo, onClose, onEdit, onToggleItem }) {
               <p className="detail-checklist-count">
                 ☑️ {items.filter((item) => item.done).length} / {items.length}
               </p>
-              {items.map((item) => (
-                <label key={item.id} className={`checklist-row${item.done ? ' done' : ''}`}>
-                  <input type="checkbox" checked={item.done} onChange={() => onToggleItem(item)} />
-                  <span>{item.text}</span>
-                </label>
+              {items.map((item, i) => (
+                <Fragment key={item.id}>
+                  {item.from && item.from !== items[i - 1]?.from && (
+                    <h4 className="checklist-from">{item.from}</h4>
+                  )}
+                  <label className={`checklist-row${item.done ? ' done' : ''}`}>
+                    <input
+                      type="checkbox"
+                      checked={item.done}
+                      onChange={() => onToggleItem(item)}
+                    />
+                    <span>{item.text}</span>
+                  </label>
+                </Fragment>
               ))}
             </div>
           )}

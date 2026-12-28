@@ -1,4 +1,5 @@
-// チェックリストは items: { [id]: { text, done, order } } の形で保存する。
+// チェックリストは items: { [id]: { text, done, order, from? } } の形で保存する。
+// from は買い物リストの項目がどのレシピの材料かを表す。
 // 配列にすると同時にチェックしたとき片方が消えるため、項目ごとに更新できるマップを使う。
 import { deleteField } from 'firebase/firestore'
 
@@ -8,7 +9,13 @@ export const newItem = (text = '') => ({ id: crypto.randomUUID(), text, done: fa
 export const getItems = (memo) =>
   Object.entries(memo?.items || {})
     .filter(([, item]) => item?.text)
-    .map(([id, item]) => ({ id, text: item.text, done: !!item.done, order: item.order ?? 0 }))
+    .map(([id, item]) => ({
+      id,
+      text: item.text,
+      done: !!item.done,
+      order: item.order ?? 0,
+      from: item.from || '',
+    }))
     .sort((a, b) => a.order - b.order || a.id.localeCompare(b.id))
 
 export const cleanItems = (items) =>
@@ -37,4 +44,21 @@ export const itemUpdates = (memo, items) => {
     updates[`items.${id}`] = deleteField()
   })
   return updates
+}
+
+// 進行中の買い物リスト（買い残しがあるもの）のうち、いちばん新しいもの。
+// memos は新しい順に並んでいる前提。料理帖も同じ条件で追加先を選ぶ。
+export const findOpenShopping = (memos) =>
+  memos.find((memo) => memo.shopping && getItems(memo).some((item) => !item.done))
+
+// 届いた買い物リストの項目を、既存の項目の後ろに続ける
+export const sharedItemsMap = (shared, memo) => {
+  const start = Math.max(-1, ...getItems(memo).map((item) => item.order)) + 1
+  const from = shared.title.replace(/の買い物$/, '')
+  return Object.fromEntries(
+    shared.items.map((text, i) => [
+      crypto.randomUUID(),
+      { text, done: false, order: start + i, from },
+    ])
+  )
 }
