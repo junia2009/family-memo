@@ -251,7 +251,7 @@ Firebase の設定値（`VITE_FIREBASE_*`）は自動取得するため、登録
 閉じている端末への通知は、わが家の料理帖と同じ Supabase プロジェクトに置いた関数 `push` が送ります。自動デプロイの対象外なので、`supabase/functions/push/index.ts` を変更したら手動で反映します。
 
 1. Edge Functions のシークレットに `PUSH_SECRET`（32文字以上のランダムな文字列）を登録する
-2. 関数 `push` を作成し、`index.ts` の内容を貼り付けてデプロイする
+2. 関数を作成し、`index.ts` の内容を貼り付けてデプロイする。URL の末尾（slug）は作成時に決まり、表示名を変えても変わらない。現在の slug は `bright-responder` で、変える場合は `.env.production` の `VITE_PUSH_URL` と、料理帖の `src/family.ts` を合わせる
 3. 関数の設定で「Verify JWT」を無効にする（呼び出した人の確認は、関数が Firebase のトークンと Firestore のルールで行う）
 
 関数が動いていない間は、アプリに通知の案内が出ません。`PUSH_SECRET` を変えると、各端末は次にアプリを開いたときに登録し直します。
