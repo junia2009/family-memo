@@ -29,6 +29,9 @@ import {
 import { CSS } from '@dnd-kit/utilities'
 import { db, storage } from '../firebase'
 import { getMemoImages } from '../imageUtils'
+import { isUnreadFor } from '../memoUtils'
+import { notify } from '../notify'
+import { APP_VERSION } from '../version'
 import MemoForm from './MemoForm'
 import MemoItem from './MemoItem'
 import MemoDetail from './MemoDetail'
@@ -143,15 +146,14 @@ export default function MemoList({ userName, onLogout }) {
   }, [])
 
   const showNotification = useCallback((memo) => {
-    if ('Notification' in window && Notification.permission === 'granted') {
-      new Notification(`💑 ${memo.author || '相手'}がメモを追加【家族めも】`, {
-        body: memo.title || memo.content || '新しいメモ',
-        tag: 'new-memo',
-      })
-    }
+    notify(`💑 ${memo.author || '相手'}がメモを追加【家族めも】`, {
+      body: memo.title || memo.content || '新しいメモ',
+      tag: 'new-memo',
+      icon: '/icon-192.png',
+    })
   }, [])
 
-  // Firestore リアルタイム購読 + 既読処理
+  // Firestore リアルタイム購読
   useEffect(() => {
     const q = query(collection(db, 'memos'), orderBy('createdAt', 'desc'))
     const unsubscribe = onSnapshot(q, (snapshot) => {
@@ -171,22 +173,9 @@ export default function MemoList({ userName, onLogout }) {
       const docs = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }))
       setMemos(docs)
       setLoading(false)
-
-      // 相手が書いたメモで未読のものを既読にする
-      docs.forEach((memo) => {
-        if (
-          memo.author &&
-          memo.author !== userName &&
-          !(memo.readBy || []).includes(userName)
-        ) {
-          updateDoc(doc(db, 'memos', memo.id), {
-            readBy: arrayUnion(userName),
-          })
-        }
-      })
     })
     return () => unsubscribe()
-  }, [userName, showNotification])
+  }, [showNotification])
 
   // 1枚アップロードして公開URLを返す（一意パスに保存）
   const uploadImage = async (memoId, imageFile) => {
@@ -255,12 +244,22 @@ export default function MemoList({ userName, onLogout }) {
     await deleteDoc(doc(db, 'memos', id))
   }
 
+  // 相手のメモを開いたら既読にする
+  const markAsRead = (memo) => {
+    if (!isUnreadFor(memo, userName)) return
+    updateDoc(doc(db, 'memos', memo.id), { readBy: arrayUnion(userName) }).catch((err) =>
+      console.warn('既読にできませんでした', err)
+    )
+  }
+
   const handleEditMemo = (memo) => {
+    markAsRead(memo)
     setEditingMemo(memo)
     setShowForm(true)
   }
 
   const handleViewMemo = (memo) => {
+    markAsRead(memo)
     setViewingMemo(memo)
   }
 
@@ -303,9 +302,7 @@ export default function MemoList({ userName, onLogout }) {
 
   const pinnedMemos = filteredMemos.filter((m) => m.pinned)
   const unpinnedMemos = filteredMemos.filter((m) => !m.pinned)
-  const unreadCount = memos.filter(
-    (m) => m.author !== userName && !(m.readBy || []).includes(userName)
-  ).length
+  const unreadCount = memos.filter((m) => isUnreadFor(m, userName)).length
 
   // 手動モードかつ絞り込みなしのときだけドラッグ可能
   const isFiltering = !!searchQuery.trim() || hiddenColors.size > 0
@@ -416,7 +413,7 @@ export default function MemoList({ userName, onLogout }) {
           <button onClick={onLogout} className="logout-btn" title="ログアウト">
             ログアウト
           </button>
-          <span className="header-version">v1.12.0</span>
+          <span className="header-version">{APP_VERSION}</span>
         </div>
       </header>
 

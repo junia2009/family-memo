@@ -1,4 +1,5 @@
 import { getMemoImages } from '../imageUtils'
+import { isUnreadFor } from '../memoUtils'
 import './MemoItem.css'
 
 function formatDate(timestamp) {
@@ -13,8 +14,7 @@ function formatDate(timestamp) {
 }
 
 export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onTogglePin }) {
-  const isFromPartner = memo.author && memo.author !== userName
-  const isUnread = isFromPartner && !(memo.readBy || []).includes(userName)
+  const isUnread = isUnreadFor(memo, userName)
   const isAya = memo.author === 'あや'
   const images = getMemoImages(memo)
 
@@ -23,7 +23,7 @@ export default function MemoItem({ memo, userName, onView, onEdit, onDelete, onT
       className={`memo-item${memo.pinned ? ' pinned' : ''}${isUnread ? ' unread' : ''}`}
       style={{ borderLeftColor: memo.color || 'transparent' }}
     >
-      {isUnread && <span className="unread-dot" />}
+      {isUnread && <span className="unread-dot" title="未読" />}
       <div className="memo-content" onClick={() => onView(memo)}>
         <div className="memo-meta">
           {memo.author && (

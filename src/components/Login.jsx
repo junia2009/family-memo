@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { APP_VERSION } from '../version'
 import './Login.css'
 
 const FLOATS = ['✨', '✦', '·', '✨', '✦', '·', '✨', '✦']
@@ -76,7 +77,7 @@ export default function Login({ onGoogleLogin, message }) {
           )}
         </button>
 
-        <p className="login-version">v1.12.0</p>
+        <p className="login-version">{APP_VERSION}</p>
       </div>
     </div>
   )
