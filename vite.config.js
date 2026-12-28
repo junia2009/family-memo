@@ -10,7 +10,7 @@ export default defineConfig({
       srcDir: 'src',
       filename: 'sw.js',
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-192-maskable.png', 'icon-512-maskable.png'],
+      includeAssets: ['icon.svg', 'apple-touch-icon.png', 'icon-192.png', 'icon-512.png', 'icon-192-maskable.png', 'icon-512-maskable.png'],
       manifest: {
         name: '家族めも',
         short_name: '家族めも',
@@ -22,25 +22,25 @@ export default defineConfig({
         lang: 'ja',
         icons: [
           {
-            src: 'icon-192.png',
+            src: 'icon-192.png?v=2',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'icon-512.png',
+            src: 'icon-512.png?v=2',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'any',
           },
           {
-            src: 'icon-192-maskable.png',
+            src: 'icon-192-maskable.png?v=2',
             sizes: '192x192',
             type: 'image/png',
             purpose: 'maskable',
           },
           {
-            src: 'icon-512-maskable.png',
+            src: 'icon-512-maskable.png?v=2',
             sizes: '512x512',
             type: 'image/png',
             purpose: 'maskable',

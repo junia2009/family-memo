@@ -90,7 +90,7 @@ family-memo/
 ├── .env.production             … 公開してよい本番設定（通知の送信役の URL）
 ├── .firebaserc                 … デプロイ先の Firebase プロジェクト
 ├── generate-icons.mjs          … アイコン生成（sharp 使用）
-├── generate-icons.cjs          … 旧アイコン生成（依存なし・maskable 非対応）
+├── generate-icons.cjs          … 旧デザインのアイコン生成（実行すると古い絵に戻る）
 ├── firebase.json               … Hosting / Firestore / Storage の設定
 ├── firestore.rules             … Firestore セキュリティルール
 ├── storage.rules               … Storage セキュリティルール
