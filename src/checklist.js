@@ -53,10 +53,14 @@ export const itemUpdates = (memo, items) => {
   return updates
 }
 
+// 手書きのメモも、題名が買い物なら買い物リストとして扱う
+const isShopping = (memo) =>
+  !!memo.shopping || /買い?物|買いもの|買う(物|もの)|かいもの/.test(memo.title || '')
+
 // 進行中の買い物リスト（買い残しがあるもの）のうち、いちばん新しいもの。
 // memos は新しい順に並んでいる前提。料理帖も同じ条件で追加先を選ぶ。
 export const findOpenShopping = (memos) =>
-  memos.find((memo) => memo.shopping && getItems(memo).some((item) => !item.done))
+  memos.find((memo) => isShopping(memo) && getItems(memo).some((item) => !item.done))
 
 // 届いた買い物リストの項目を、既存の項目の後ろに続ける
 export const sharedItemsMap = (shared, memo) => {

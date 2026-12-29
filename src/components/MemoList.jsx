@@ -162,6 +162,7 @@ export default function MemoList({ userName, onLogout }) {
       const updates = Object.entries(items).map(([id, item]) => [`items.${id}`, item])
       await updateDoc(doc(db, 'memos', target.id), {
         ...Object.fromEntries(updates),
+        shopping: true, // 手書きの買い物メモに追加したときも、材料をまとめて表示する
         readBy: [userName], // 追加分に気づけるよう、相手には未読に戻す
         updatedAt: serverTimestamp(),
       })
