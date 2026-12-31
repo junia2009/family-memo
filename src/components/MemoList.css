@@ -10,6 +10,7 @@
 
 /* ヘッダー */
 .memo-header {
+  position: relative; /* 流れる光を overflow の内側に収める */
   background: linear-gradient(135deg, #c2604a 0%, #a8482f 100%);
   padding: 20px 20px;
   display: flex;

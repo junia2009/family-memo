@@ -1,6 +1,7 @@
 import { useState, useRef } from 'react'
 import { getMemoImages } from '../imageUtils'
-import { cleanItems, getItems, newItem } from '../checklist'
+import { cleanItems, getItems } from '../checklist'
+import ChecklistEditor from './ChecklistEditor'
 import './MemoForm.css'
 
 const COLOR_OPTIONS = [
@@ -45,7 +46,6 @@ export default function MemoForm({ memo, onSave, onCancel }) {
   const [title, setTitle] = useState(memo?.title || '')
   const [content, setContent] = useState(memo?.content || '')
   const [items, setItems] = useState(() => getItems(memo))
-  const [focusId, setFocusId] = useState(null) // 追加した直後の項目にカーソルを移す
   const [pinned, setPinned] = useState(memo?.pinned || false)
   const [color, setColor] = useState(memo?.color || null)
   // 既存の（保存済み）画像URL一覧。ここから削除すると保存時にStorageからも消える
@@ -93,19 +93,6 @@ export default function MemoForm({ memo, onSave, onCancel }) {
       if (target) URL.revokeObjectURL(target.preview)
       return prev.filter((_, i) => i !== index)
     })
-  }
-
-  // index の位置に空の項目を追加
-  const addItem = (index) => {
-    const item = newItem()
-    setItems((prev) => [...prev.slice(0, index), item, ...prev.slice(index)])
-    setFocusId(item.id)
-  }
-
-  const handleItemKeyDown = (e, index) => {
-    if (e.key !== 'Enter' || e.nativeEvent.isComposing) return
-    e.preventDefault() // フォームの送信を防ぎ、次の項目へ
-    if (items[index].text.trim()) addItem(index + 1)
   }
 
   const isEmpty = !title.trim() && !content.trim() && cleanItems(items).length === 0
@@ -161,36 +148,7 @@ export default function MemoForm({ memo, onSave, onCancel }) {
             autoFocus={!memo}
           />
 
-          <div className="checklist-editor">
-            {items.map((item, i) => (
-              <div className="checklist-edit-row" key={item.id}>
-                <input
-                  type="text"
-                  value={item.text}
-                  placeholder="項目を入力"
-                  aria-label={item.from ? `項目 ${i + 1}（${item.from}）` : `項目 ${i + 1}`}
-                  title={item.from || undefined}
-                  autoFocus={item.id === focusId}
-                  onChange={(e) =>
-                    setItems((prev) =>
-                      prev.map((p) => (p.id === item.id ? { ...p, text: e.target.value } : p))
-                    )
-                  }
-                  onKeyDown={(e) => handleItemKeyDown(e, i)}
-                />
-                <button
-                  type="button"
-                  aria-label={`${item.text || '空の項目'}を削除`}
-                  onClick={() => setItems((prev) => prev.filter((p) => p.id !== item.id))}
-                >
-                  ✕
-                </button>
-              </div>
-            ))}
-            <button type="button" className="checklist-add" onClick={() => addItem(items.length)}>
-              ☑️ チェック項目を追加
-            </button>
-          </div>
+          <ChecklistEditor items={items} setItems={setItems} />
           <label className="pin-label">
             <input
               type="checkbox"

@@ -339,9 +339,49 @@
   margin-bottom: 14px;
 }
 
+.checklist-editor small {
+  color: #8a6f5f;
+  font-size: 0.78rem;
+}
+
 .checklist-edit-row {
   display: flex;
-  gap: 6px;
+  gap: 4px;
+}
+
+.checklist-edit-row.dragging {
+  position: relative;
+  z-index: 1;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgba(74, 60, 51, 0.25);
+}
+
+.checklist-edit-row .checklist-grip {
+  flex-shrink: 0;
+  min-height: 44px;
+  padding: 0;
+  cursor: grab;
+  /* つまみの上ではスクロールや文字選択をさせず、ドラッグに使う */
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.checklist-edit-row.dragging .checklist-grip {
+  cursor: grabbing;
+  color: #a8482f;
+}
+
+.checklist-grip svg {
+  width: 20px;
+  height: 20px;
+  vertical-align: middle;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
 }
 
 .checklist-edit-row input {
